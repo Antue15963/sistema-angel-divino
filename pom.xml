@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>angel</groupId>
+    <artifactId>angel-divino</artifactId>
+    <version>1.0.0</version>
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jdbc.version>13.6.0.jre11</jdbc.version>
+        <jdbc.auth.version>13.6.0.x64</jdbc.auth.version>
+    </properties>
+    <dependencies>
+        <dependency><groupId>com.microsoft.sqlserver</groupId><artifactId>mssql-jdbc</artifactId><version>${jdbc.version}</version></dependency>
+        <dependency><groupId>com.zaxxer</groupId><artifactId>HikariCP</artifactId><version>7.0.2</version></dependency>
+        <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-jdk14</artifactId><version>2.0.17</version></dependency>
+        <dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-to-slf4j</artifactId><version>2.25.5</version></dependency>
+        <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>2.21.3</version></dependency>
+        <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.83</version></dependency>
+        <dependency><groupId>com.github.librepdf</groupId><artifactId>openpdf</artifactId><version>2.0.5</version></dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId><artifactId>poi-ooxml</artifactId><version>5.5.1</version>
+            <exclusions><exclusion><groupId>org.apache.poi</groupId><artifactId>poi-ooxml-lite</artifactId></exclusion></exclusions>
+        </dependency>
+        <dependency><groupId>org.apache.poi</groupId><artifactId>poi-ooxml-full</artifactId><version>5.5.1</version></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>6.0.3</version><scope>test</scope></dependency>
+        <dependency><groupId>com.microsoft.playwright</groupId><artifactId>playwright</artifactId><version>1.58.0</version><scope>test</scope></dependency>
+    </dependencies>
+    <build>
+        <finalName>angel-divino</finalName>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>sql</directory><targetPath>sql</targetPath><includes><include>*.sql</include></includes></resource>
+        </resources>
+        <plugins>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.15.0</version></plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.6</version>
+                <configuration><argLine>--enable-native-access=ALL-UNNAMED -Djava.library.path="${project.build.directory}/native"</argLine></configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.2</version>
+                <executions><execution><phase>package</phase><goals><goal>shade</goal></goals>
+                    <configuration>
+                        <createDependencyReducedPom>false</createDependencyReducedPom>
+                        <filters><filter><artifact>*:*</artifact><excludes><exclude>META-INF/*.SF</exclude><exclude>META-INF/*.RSA</exclude><exclude>META-INF/*.DSA</exclude></excludes></filter></filters>
+                        <transformers>
+                            <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer"><mainClass>angel.Main</mainClass></transformer>
+                        </transformers>
+                    </configuration>
+                </execution></executions>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <profile>
+            <id>windows-x64-auth</id>
+            <activation><os><family>Windows</family><arch>amd64</arch></os></activation>
+            <build><plugins><plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.11.0</version>
+                <executions><execution><id>jdbc-auth</id><phase>generate-resources</phase><goals><goal>copy</goal></goals>
+                    <configuration><artifactItems><artifactItem>
+                        <groupId>com.microsoft.sqlserver</groupId><artifactId>mssql-jdbc_auth</artifactId>
+                        <version>${jdbc.auth.version}</version><type>dll</type><outputDirectory>${project.build.directory}/native</outputDirectory>
+                    </artifactItem></artifactItems></configuration>
+                </execution></executions>
+            </plugin></plugins></build>
+        </profile>
+    </profiles>
+</project>
